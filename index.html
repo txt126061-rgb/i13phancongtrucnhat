@@ -1,0 +1,1436 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hệ Thống Phân Công Trực Nhật</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <!-- Thêm Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    <style>
+        /* Giữ nguyên toàn bộ CSS từ code gốc */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+        
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .stats-card {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease;
+        }
+        
+        .stats-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .stats-card h3 {
+            color: #666;
+            font-size: 0.9em;
+            margin-bottom: 10px;
+        }
+        
+        .stats-card span {
+            font-size: 2.5em;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+        
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+            margin-bottom: 25px;
+        }
+        
+        .card h3 {
+            color: #333;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .card h3 i {
+            color: #667eea;
+        }
+        
+        .form-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+        
+        input, select, button {
+            padding: 12px 15px;
+            border: 2px solid #e1e5e9;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+        
+        input:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        button {
+            background: #667eea;
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        button:hover {
+            background: #5a6fd8;
+            transform: translateY(-2px);
+        }
+        
+        .btn-danger {
+            background: #dc3545;
+        }
+        
+        .btn-danger:hover {
+            background: #c82333;
+        }
+        
+        .btn-success {
+            background: #28a745;
+        }
+        
+        .btn-success:hover {
+            background: #218838;
+        }
+        
+        .btn-warning {
+            background: #ffc107;
+            color: #212529;
+        }
+        
+        .btn-warning:hover {
+            background: #e0a800;
+        }
+        
+        .btn-info {
+            background: #17a2b8;
+        }
+        
+        .btn-info:hover {
+            background: #138496;
+        }
+        
+        .member-list, .history-list {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        
+        .member-item, .history-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            border-bottom: 1px solid #eee;
+            transition: background-color 0.3s ease;
+        }
+        
+        .member-item:hover, .history-item:hover {
+            background-color: #f8f9fa;
+        }
+        
+        .member-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .member-score {
+            font-weight: bold;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            min-width: 60px;
+            text-align: center;
+        }
+        
+        .score-positive {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .score-negative {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        
+        .score-zero {
+            background: #e2e3e5;
+            color: #383d41;
+        }
+        
+        .shift-controls {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .shift-controls select {
+            flex: 1;
+            min-width: 250px;
+        }
+        
+        .assignment-result {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .assignment-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            margin-bottom: 8px;
+            background: white;
+            border-radius: 8px;
+            border-left: 4px solid #28a745;
+        }
+        
+        .scoreboard {
+            display: grid;
+            gap: 10px;
+        }
+        
+        .scoreboard-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            transition: all 0.3s ease;
+        }
+        
+        .scoreboard-item:hover {
+            transform: translateX(5px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        
+        .scoreboard-rank {
+            font-weight: bold;
+            color: #667eea;
+            min-width: 30px;
+        }
+        
+        .scoreboard-name {
+            flex: 1;
+            margin: 0 15px;
+        }
+        
+        .scoreboard-score {
+            font-weight: bold;
+            font-size: 1.1em;
+        }
+        
+        .full-width {
+            grid-column: 1 / -1;
+        }
+        
+        /* Bảng phân công chi tiết */
+        .detailed-schedule {
+            margin-top: 30px;
+        }
+        
+        .schedule-section {
+            margin-bottom: 30px;
+        }
+        
+        .schedule-title {
+            background: #2c3e50;
+            color: white;
+            padding: 15px 20px;
+            border-radius: 10px 10px 0 0;
+            font-size: 1.3em;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .schedule-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 0 0 10px 10px;
+            overflow: hidden;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        
+        .schedule-table th {
+            background: #34495e;
+            color: white;
+            padding: 15px;
+            text-align: center;
+            font-weight: 600;
+            border: 1px solid #ddd;
+        }
+        
+        .schedule-table td {
+            padding: 12px 15px;
+            border: 1px solid #ddd;
+            text-align: center;
+        }
+        
+        .schedule-table tr:nth-child(even) {
+            background-color: #f8f9fa;
+        }
+        
+        .schedule-table tr:hover {
+            background-color: #e3f2fd;
+        }
+        
+        .time-slot {
+            font-weight: bold;
+            background: #ecf0f1;
+            width: 120px;
+        }
+        
+        .member-cell {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 5px;
+        }
+        
+        .member-name {
+            padding: 8px;
+            background: #e8f5e8;
+            border-radius: 5px;
+            font-weight: 500;
+        }
+        
+        .member-name.leader {
+            background: #8B4513;
+            color: white;
+            font-weight: bold;
+        }
+        
+        .member-name.group {
+            background: #3498db;
+            color: white;
+        }
+        
+        .member-name.penalty {
+            background: #ff6b6b;
+            color: white;
+            font-weight: bold;
+        }
+        
+        .schedule-note {
+            background: #fff3cd;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #ffc107;
+            margin-top: 15px;
+            font-size: 0.9em;
+        }
+        
+        .meeting-time {
+            background: #d1ecf1;
+            padding: 10px 15px;
+            border-radius: 8px;
+            margin-top: 10px;
+            font-weight: bold;
+            text-align: center;
+        }
+        
+        .schedule-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .penalty-info {
+            background: #f8d7da;
+            padding: 10px 15px;
+            border-radius: 8px;
+            margin: 10px 0;
+            border-left: 4px solid #dc3545;
+        }
+
+        .penalty-categories {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .penalty-category {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #dc3545;
+        }
+
+        .penalty-category h4 {
+            margin-bottom: 10px;
+            color: #dc3545;
+        }
+
+        .penalty-list {
+            list-style: none;
+        }
+
+        .penalty-list li {
+            padding: 5px 0;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .penalty-points {
+            font-weight: bold;
+            color: #dc3545;
+        }
+
+        .optimization-info {
+            background: #d1edff;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            border-left: 4px solid #17a2b8;
+        }
+
+        /* Loading indicator */
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .sync-status {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 10px 15px;
+            border-radius: 5px;
+            font-size: 0.8em;
+            z-index: 1000;
+        }
+
+        .sync-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .sync-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .sync-loading {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+            
+            .form-group {
+                flex-direction: column;
+            }
+            
+            input, select, button {
+                width: 100%;
+            }
+            
+            .shift-controls {
+                flex-direction: column;
+            }
+            
+            .shift-controls select {
+                min-width: auto;
+            }
+            
+            .member-cell {
+                grid-template-columns: 1fr;
+            }
+            
+            .schedule-table {
+                font-size: 0.8em;
+            }
+            
+            .schedule-table th,
+            .schedule-table td {
+                padding: 8px 5px;
+            }
+            
+            .penalty-categories {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <h1><i class="fas fa-calendar-alt"></i> Hệ Thống Phân Công Trực Nhật</h1>
+            <p>Hệ thống quản lý trực nhật công bằng và minh bạch</p>
+        </header>
+
+        <!-- Sync Status -->
+        <div id="syncStatus" class="sync-status" style="display: none;"></div>
+
+        <!-- Dashboard -->
+        <div class="dashboard">
+            <div class="stats-card">
+                <h3>Tổng Thành Viên</h3>
+                <span id="totalMembers">0</span>
+            </div>
+            <div class="stats-card">
+                <h3>Đang Có Phạt</h3>
+                <span id="penaltyCount">0</span>
+            </div>
+            <div class="stats-card">
+                <h3>Điểm Phạt Tổng</h3>
+                <span id="totalPenaltyPoints">0</span>
+            </div>
+            <div class="stats-card">
+                <h3>Lượt Trực Đã Xếp</h3>
+                <span id="totalShifts">0</span>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Left Panel -->
+            <div class="left-panel">
+                <!-- Quản lý thành viên -->
+                <div class="card">
+                    <h3><i class="fas fa-users"></i> Quản Lý Thành Viên</h3>
+                    <div class="form-group">
+                        <input type="text" id="memberName" placeholder="Tên thành viên">
+                        <button onclick="addMember()"><i class="fas fa-plus"></i> Thêm</button>
+                    </div>
+                    
+                    <div class="optimization-info">
+                        <strong><i class="fas fa-calculator"></i> Hệ thống tính điểm:</strong>
+                        <ul style="margin: 10px 0; padding-left: 20px;">
+                            <li><strong>1 lần trực = +1 điểm</strong></li>
+                            <li>Người điểm thấp được ưu tiên trực nhiều hơn</li>
+                            <li>Người điểm cao được ưu tiên trực ít hơn</li>
+                        </ul>
+                    </div>
+
+                    <div class="penalty-info" id="penaltyInfo">
+                        <strong><i class="fas fa-info-circle"></i> Thông tin:</strong> 
+                        <span id="penaltyText">Đang tải...</span>
+                    </div>
+
+                    <div class="member-list" id="memberList">
+                        <!-- Danh sách thành viên sẽ được load ở đây -->
+                    </div>
+                </div>
+
+                <!-- Quản lý vi phạm -->
+                <div class="card">
+                    <h3><i class="fas fa-exclamation-triangle"></i> Quản Lý Vi Phạm</h3>
+                    <div class="form-group">
+                        <select id="penaltyMember">
+                            <option value="">Chọn thành viên</option>
+                        </select>
+                        <select id="penaltyType">
+                            <!-- Các loại vi phạm sẽ được thêm bằng JavaScript -->
+                        </select>
+                        <button onclick="addPenalty()"><i class="fas fa-gavel"></i> Xử Phạt</button>
+                    </div>
+                    
+                    <div class="penalty-categories">
+                        <div class="penalty-category">
+                            <h4><i class="fas fa-user-clock"></i> Vi Phạm Thời Gian</h4>
+                            <ul class="penalty-list">
+                                <li>Đi học muộn <span class="penalty-points">-1đ</span></li>
+                                <li>Đi trực muộn <span class="penalty-points">-2đ</span></li>
+                                <li>Vắng không phép <span class="penalty-points">-3đ</span></li>
+                                <li>Bỏ về sớm <span class="penalty-points">-2đ</span></li>
+                            </ul>
+                        </div>
+                        <div class="penalty-category">
+                            <h4><i class="fas fa-tshirt"></i> Vi Phạm Đồng Phục</h4>
+                            <ul class="penalty-list">
+                                <li>Không đồng phục <span class="penalty-points">-1đ</span></li>
+                                <li>Đồng phục không đúng quy định <span class="penalty-points">-1đ</span></li>
+                                <li>Không đeo thẻ <span class="penalty-points">-1đ</span></li>
+                            </ul>
+                        </div>
+                        <div class="penalty-category">
+                            <h4><i class="fas fa-broom"></i> Vi Phạm Vệ Sinh</h4>
+                            <ul class="penalty-list">
+                                <li>Vệ sinh kém <span class="penalty-points">-2đ</span></li>
+                                <li>Không hoàn thành nhiệm vụ <span class="penalty-points">-3đ</span></li>
+                                <li>Bỏ vị trí trực <span class="penalty-points">-3đ</span></li>
+                            </ul>
+                        </div>
+                        <div class="penalty-category">
+                            <h4><i class="fas fa-ban"></i> Vi Phạm Nghiêm Trọng</h4>
+                            <ul class="penalty-list">
+                                <li>Vi phạm kỷ luật <span class="penalty-points">-5đ</span></li>
+                                <li>Không tuân thủ hướng dẫn <span class="penalty-points">-3đ</span></li>
+                                <li>Gây mất đoàn kết <span class="penalty-points">-4đ</span></li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Panel -->
+            <div class="right-panel">
+                <!-- Phân công trực -->
+                <div class="card">
+                    <h3><i class="fas fa-tasks"></i> Phân Công Trực</h3>
+                    
+                    <div class="optimization-info">
+                        <strong><i class="fas fa-bullseye"></i> Chiến lược phân công:</strong>
+                        <ul style="margin: 10px 0; padding-left: 20px;">
+                            <li><strong>1 lần trực = +1 điểm</strong></li>
+                            <li>Ưu tiên người có điểm thấp nhất trước</li>
+                            <li>Người bị phạt (điểm âm) được ưu tiên cao nhất</li>
+                            <li>Đảm bảo công bằng: điểm thấp trực nhiều, điểm cao trực ít</li>
+                        </ul>
+                    </div>
+
+                    <div class="shift-controls">
+                        <button onclick="generateFullWeekSchedule()" class="btn-success">
+                            <i class="fas fa-calendar-week"></i> Tạo Lịch Cả Tuần
+                        </button>
+                        <button onclick="generateClassSchedule()" class="btn-info">
+                            <i class="fas fa-school"></i> Tạo Lịch Lớp
+                        </button>
+                        <button onclick="generateAreaSchedule()" class="btn-warning">
+                            <i class="fas fa-map-marked-alt"></i> Tạo Lịch Khu Vực
+                        </button>
+                    </div>
+                    <div class="assignment-result" id="assignmentResult">
+                        <!-- Kết quả phân công sẽ hiển thị ở đây -->
+                    </div>
+                </div>
+
+                <!-- Lịch sử & Báo cáo -->
+                <div class="card">
+                    <h3><i class="fas fa-history"></i> Lịch Sử Phân Công & Phạt</h3>
+                    <div class="history-list" id="historyList">
+                        <!-- Lịch sử sẽ được load ở đây -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bảng phân công chi tiết -->
+        <div class="card full-width">
+            <div class="schedule-header">
+                <div class="schedule-title">
+                    <h3><i class="fas fa-table"></i> Bảng Phân Công Chi Tiết</h3>
+                </div>
+                <div class="schedule-actions">
+                    <button onclick="resetAllData()" class="btn-danger">
+                        <i class="fas fa-redo"></i> Reset Dữ Liệu
+                    </button>
+                    <button onclick="addRandomPenalties()" class="btn-warning">
+                        <i class="fas fa-random"></i> Thêm Phạt Ngẫu Nhiên
+                    </button>
+                    <button onclick="exportSchedule()" class="btn-success">
+                        <i class="fas fa-download"></i> Xuất Excel
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Lịch trực lớp -->
+            <div class="detailed-schedule">
+                <div class="schedule-section">
+                    <div class="schedule-title">
+                        <i class="fas fa-school"></i> LỊCH TRỰC LỚP
+                    </div>
+                    <table class="schedule-table" id="classScheduleTable">
+                        <thead>
+                            <tr>
+                                <th width="150">Buổi / Ngày</th>
+                                <th>Thành Viên Trực</th>
+                            </tr>
+                        </thead>
+                        <tbody id="classScheduleBody">
+                            <!-- Dữ liệu lịch trực lớp sẽ được load ở đây -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Lịch trực khu vực -->
+                <div class="schedule-section">
+                    <div class="schedule-title">
+                        <i class="fas fa-map-marked-alt"></i> LỊCH TRỰC NHẬT KHU VỰC PHÂN CÔNG
+                    </div>
+                    <table class="schedule-table" id="areaScheduleTable">
+                        <thead>
+                            <tr>
+                                <th width="150">Buổi / Ngày</th>
+                                <th>Nhóm Trực</th>
+                            </tr>
+                        </thead>
+                        <tbody id="areaScheduleBody">
+                            <!-- Dữ liệu lịch trực khu vực sẽ được load ở đây -->
+                        </tbody>
+                    </table>
+                    <div class="schedule-note">
+                        <strong>Chú ý:</strong> 
+                        <span class="member-name penalty" style="display: inline-block; padding: 2px 8px; margin: 0 5px;">Màu đỏ: Đang bị phạt</span>
+                        <span class="member-name leader" style="display: inline-block; padding: 2px 8px; margin: 0 5px;">Màu nâu: Nhóm trưởng</span>
+                    </div>
+                    <div class="meeting-time">
+                        <i class="fas fa-clock"></i> Thời Gian Tập Trung: Sáng 5:50, Chiều 17:10
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bảng xếp hạng điểm -->
+        <div class="card full-width">
+            <h3><i class="fas fa-trophy"></i> Bảng Điểm Thành Viên</h3>
+            <div class="scoreboard" id="scoreboard">
+                <!-- Bảng điểm sẽ được load ở đây -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Firebase configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyDDf2ITPJp0sEbuDujW0KbZaWBXcGtokXo",
+            authDomain: "i13notification.firebaseapp.com",
+            databaseURL: "https://i13notification-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "i13notification",
+            storageBucket: "i13notification.appspot.com",
+            messagingSenderId: "195956222398",
+            appId: "1:195956222398:web:0a60e6de13740bf17a31ef",
+            measurementId: "G-J09NVM74ZV",
+        };
+
+        // Initialize Firebase
+        firebase.initializeApp(firebaseConfig);
+        const database = firebase.database();
+        const shiftSystemRef = database.ref('shiftSystem');
+
+        // Danh sách 34 thành viên mẫu
+        const SAMPLE_MEMBERS = [
+            "Nguyễn Thái Phương Anh", "Nguyễn Xuân Bách", "Nguyễn Thiên Bình", "Nguyễn Minh Châu", 
+            "Nguyễn Võ Minh Đăng", "Bùi Hải Đăng", "Nguyễn Trí Đức", "Cao Tiến Dũng", 
+            "Nguyễn Hồng Dương", "Nguyễn Anh Duy", "Tạ Thị Mỹ Duyên", "Nguyễn Lê Giang", 
+            "Trương Hoàng Ngọc Hà", "Nguyễn Ngọc Hân", "Trịnh Huỳnh Bảo Hân", "Hoàng Ngọc Hoa", 
+            "Nguyễn Vũ Hùng", "Vũ Quốc Huy", "Nhâm Trung Kiên", "Phan Thị Ngọc Linh", 
+            "Trần Huyền Trà My", "Hồ Thị Quỳnh Nga", "Trịnh Đặng Yến Nhi", "Nguyễn Thị Mỹ Nhi", 
+            "Bao Nguyên Bảo Nhi", "Trần Phan An Ny", "Trần Phan", "Trần Tấn Phát", 
+            "Điền Nhật Thăng", "Trần Xuân Thành", "Lê Hữu Trí", "Phạm Huỳnh Ngọc Trung", 
+            "Đường Cẩm Vân", "Đinh Thị Tường Vy"
+        ];
+
+        // Hệ thống phạt mở rộng
+        const PENALTY_TYPES = [
+            { value: -1, text: "Đi học muộn (-1đ)" },
+            { value: -2, text: "Đi trực muộn (-2đ)" },
+            { value: -3, text: "Vắng không phép (-3đ)" },
+            { value: -2, text: "Bỏ về sớm (-2đ)" },
+            { value: -1, text: "Không đồng phục (-1đ)" },
+            { value: -1, text: "Đồng phục không đúng quy định (-1đ)" },
+            { value: -1, text: "Không đeo thẻ (-1đ)" },
+            { value: -2, text: "Vệ sinh kém (-2đ)" },
+            { value: -3, text: "Không hoàn thành nhiệm vụ (-3đ)" },
+            { value: -3, text: "Bỏ vị trí trực (-3đ)" },
+            { value: -5, text: "Vi phạm kỷ luật (-5đ)" },
+            { value: -3, text: "Không tuân thủ hướng dẫn (-3đ)" },
+            { value: -4, text: "Gây mất đoàn kết (-4đ)" }
+        ];
+
+        // Dữ liệu hệ thống
+        let systemData = {
+            members: [],
+            history: [],
+            classSchedule: [],
+            areaSchedule: [],
+            shiftCount: {} // Theo dõi số lần trực của mỗi thành viên
+        };
+
+        // Hiển thị trạng thái đồng bộ
+        function showSyncStatus(message, type) {
+            const statusElement = document.getElementById('syncStatus');
+            statusElement.textContent = message;
+            statusElement.className = `sync-status sync-${type}`;
+            statusElement.style.display = 'block';
+            
+            setTimeout(() => {
+                statusElement.style.display = 'none';
+            }, 3000);
+        }
+
+        // Lưu dữ liệu lên Firebase
+        async function saveData() {
+            try {
+                showSyncStatus('Đang lưu dữ liệu...', 'loading');
+                await shiftSystemRef.set(systemData);
+                showSyncStatus('Đã lưu dữ liệu thành công!', 'success');
+            } catch (error) {
+                console.error('Lỗi khi lưu dữ liệu lên Firebase:', error);
+                showSyncStatus('Lỗi khi lưu dữ liệu!', 'error');
+                
+                // Fallback: lưu vào localStorage
+                localStorage.setItem('shiftSystemData', JSON.stringify(systemData));
+            }
+        }
+
+        // Tải dữ liệu từ Firebase
+        async function loadData() {
+            try {
+                showSyncStatus('Đang tải dữ liệu...', 'loading');
+                const snapshot = await shiftSystemRef.once('value');
+                const savedData = snapshot.val();
+                
+                if (savedData) {
+                    systemData = {
+                        ...systemData,
+                        ...savedData,
+                        shiftCount: savedData.shiftCount || {}
+                    };
+                    showSyncStatus('Đã tải dữ liệu thành công!', 'success');
+                } else {
+                    // Nếu không có dữ liệu trên Firebase, khởi tạo dữ liệu mẫu
+                    initializeMembers();
+                    await saveData();
+                }
+            } catch (error) {
+                console.error('Lỗi khi tải dữ liệu từ Firebase:', error);
+                showSyncStatus('Lỗi khi tải dữ liệu!', 'error');
+                
+                // Fallback: tải từ localStorage
+                const localData = localStorage.getItem('shiftSystemData');
+                if (localData) {
+                    const parsedData = JSON.parse(localData);
+                    systemData = {
+                        ...systemData,
+                        ...parsedData,
+                        shiftCount: parsedData.shiftCount || {}
+                    };
+                } else {
+                    initializeMembers();
+                }
+            }
+        }
+
+        // Lắng nghe thay đổi thời gian thực từ Firebase
+        function setupRealtimeListener() {
+            shiftSystemRef.on('value', (snapshot) => {
+                const newData = snapshot.val();
+                if (newData) {
+                    systemData = {
+                        ...systemData,
+                        ...newData,
+                        shiftCount: newData.shiftCount || {}
+                    };
+                    updateUI();
+                    showSyncStatus('Dữ liệu đã được cập nhật!', 'success');
+                }
+            });
+        }
+        
+        // Khởi tạo hệ thống
+        async function initSystem() {
+            await loadData();
+            setupRealtimeListener();
+            
+            // Khởi tạo danh sách phạt
+            initializePenaltyTypes();
+            
+            updateUI();
+        }
+
+        // Khởi tạo danh sách thành viên
+        function initializeMembers() {
+            systemData.members = SAMPLE_MEMBERS.map((name, index) => ({
+                id: index + 1,
+                name: name,
+                score: 0
+            }));
+            
+            // Khởi tạo shiftCount
+            systemData.shiftCount = {};
+            SAMPLE_MEMBERS.forEach(name => {
+                systemData.shiftCount[name] = 0;
+            });
+        }
+
+        // Khởi tạo danh sách loại phạt
+        function initializePenaltyTypes() {
+            const penaltySelect = document.getElementById('penaltyType');
+            penaltySelect.innerHTML = PENALTY_TYPES.map(type => 
+                `<option value="${type.value}">${type.text}</option>`
+            ).join('');
+        }
+        
+        // Cập nhật giao diện
+        function updateUI() {
+            updateMemberList();
+            updateScoreboard();
+            updateDashboard();
+            updateHistory();
+            updatePenaltySelect();
+            updateClassSchedule();
+            updateAreaSchedule();
+            updatePenaltyInfo();
+        }
+
+        // Cập nhật thông tin phạt
+        function updatePenaltyInfo() {
+            const penaltyInfo = document.getElementById('penaltyInfo');
+            const penaltyText = document.getElementById('penaltyText');
+            
+            const penaltyMembers = systemData.members.filter(m => m.score < 0);
+            const totalPenaltyPoints = penaltyMembers.reduce((sum, m) => sum + Math.abs(m.score), 0);
+            
+            if (penaltyMembers.length > 0) {
+                penaltyText.innerHTML = `
+                    Có <strong>${penaltyMembers.length}</strong> thành viên đang bị phạt 
+                    (Tổng <strong>${totalPenaltyPoints}</strong> điểm phạt)
+                `;
+                penaltyInfo.style.display = 'block';
+            } else {
+                penaltyInfo.style.display = 'none';
+            }
+        }
+        
+        // Cập nhật lịch trực lớp
+        function updateClassSchedule() {
+            const classScheduleBody = document.getElementById('classScheduleBody');
+            
+            if (systemData.classSchedule.length === 0) {
+                classScheduleBody.innerHTML = `
+                    <tr>
+                        <td colspan="2" style="text-align: center; padding: 40px; color: #666;">
+                            <i class="fas fa-school" style="font-size: 2em; margin-bottom: 10px; display: block; opacity: 0.5;"></i>
+                            Chưa có lịch trực lớp. Nhấn "Tạo Lịch Lớp" để tạo lịch.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+            
+            classScheduleBody.innerHTML = systemData.classSchedule.map(schedule => {
+                return `
+                    <tr>
+                        <td class="time-slot">${schedule.day}</td>
+                        <td>
+                            <div class="member-cell">
+                                ${schedule.members.map(member => {
+                                    const memberData = systemData.members.find(m => m.name === member);
+                                    const hasPenalty = memberData && memberData.score < 0;
+                                    return `<div class="member-name ${hasPenalty ? 'penalty' : ''}">${member}</div>`;
+                                }).join('')}
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+        
+        // Cập nhật lịch trực khu vực
+        function updateAreaSchedule() {
+            const areaScheduleBody = document.getElementById('areaScheduleBody');
+            
+            if (systemData.areaSchedule.length === 0) {
+                areaScheduleBody.innerHTML = `
+                    <tr>
+                        <td colspan="2" style="text-align: center; padding: 40px; color: #666;">
+                            <i class="fas fa-map-marker-alt" style="font-size: 2em; margin-bottom: 10px; display: block; opacity: 0.5;"></i>
+                            Chưa có lịch trực khu vực. Nhấn "Tạo Lịch Khu Vực" để tạo lịch.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+            
+            areaScheduleBody.innerHTML = systemData.areaSchedule.map(schedule => {
+                return `
+                    <tr>
+                        <td class="time-slot">${schedule.day}</td>
+                        <td>
+                            <div class="member-cell">
+                                ${schedule.groups.map((member, index) => {
+                                    const memberData = systemData.members.find(m => m.name === member);
+                                    const hasPenalty = memberData && memberData.score < 0;
+                                    const isLeader = member.includes('An Ny') || member.includes('Phát');
+                                    
+                                    if (hasPenalty) {
+                                        return `<div class="member-name penalty">${member}</div>`;
+                                    } else if (isLeader) {
+                                        return `<div class="member-name leader">${member}</div>`;
+                                    } else {
+                                        return `<div class="member-name">${member}</div>`;
+                                    }
+                                }).join('')}
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+        
+        // Tạo lịch trực lớp cả tuần
+        async function generateClassSchedule() {
+            const days = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
+            
+            // Sắp xếp thành viên theo điểm (ưu tiên điểm thấp nhất - người bị phạt)
+            const sortedMembers = [...systemData.members].sort((a, b) => a.score - b.score);
+            
+            systemData.classSchedule = [];
+            let assignedIndex = 0;
+            
+            days.forEach(day => {
+                const assignedMembers = [];
+                
+                for (let i = 0; i < 2; i++) {
+                    if (assignedIndex < sortedMembers.length) {
+                        assignedMembers.push(sortedMembers[assignedIndex].name);
+                        assignedIndex++;
+                    } else {
+                        assignedIndex = 0;
+                        assignedMembers.push(sortedMembers[assignedIndex].name);
+                        assignedIndex++;
+                    }
+                }
+                
+                systemData.classSchedule.push({
+                    day: `SÁNG ${day}`,
+                    members: assignedMembers
+                });
+            });
+            
+            // Cập nhật điểm cho những người được phân công
+            updateScoresForAssignedMembers();
+            
+            await saveData();
+            updateUI();
+            
+            document.getElementById('assignmentResult').innerHTML = `
+                <h4>✅ Đã tạo lịch trực lớp cả tuần!</h4>
+                <p><strong>Ưu tiên phân công:</strong> Người có điểm thấp nhất được phân công trước</p>
+                <p><strong>Số ca trực:</strong> 6 ca × 2 người = 12 lượt trực</p>
+            `;
+        }
+        
+        // Tạo lịch trực khu vực cả tuần
+        async function generateAreaSchedule() {
+            const days = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'CN'];
+            
+            // Sắp xếp thành viên theo điểm (ưu tiên điểm thấp nhất)
+            const sortedMembers = [...systemData.members].sort((a, b) => a.score - b.score);
+            
+            systemData.areaSchedule = [];
+            let assignedIndex = 0;
+            
+            days.forEach(day => {
+                // Ca sáng
+                const morningGroups = [];
+                for (let i = 0; i < 5; i++) {
+                    if (assignedIndex < sortedMembers.length) {
+                        morningGroups.push(sortedMembers[assignedIndex].name);
+                        assignedIndex++;
+                    } else {
+                        assignedIndex = 0;
+                        morningGroups.push(sortedMembers[assignedIndex].name);
+                        assignedIndex++;
+                    }
+                }
+                
+                systemData.areaSchedule.push({
+                    day: `SÁNG ${day}`,
+                    groups: morningGroups
+                });
+                
+                // Ca chiều (trừ Chủ nhật)
+                if (day !== 'CN') {
+                    const afternoonGroups = [];
+                    for (let i = 0; i < 5; i++) {
+                        if (assignedIndex < sortedMembers.length) {
+                            afternoonGroups.push(sortedMembers[assignedIndex].name);
+                            assignedIndex++;
+                        } else {
+                            assignedIndex = 0;
+                            afternoonGroups.push(sortedMembers[assignedIndex].name);
+                            assignedIndex++;
+                        }
+                    }
+                    
+                    systemData.areaSchedule.push({
+                        day: `CHIỀU ${day}`,
+                        groups: afternoonGroups
+                    });
+                }
+            });
+            
+            // Cập nhật điểm cho những người được phân công
+            updateScoresForAssignedMembers();
+            
+            await saveData();
+            updateUI();
+            
+            document.getElementById('assignmentResult').innerHTML = `
+                <h4>✅ Đã tạo lịch trực khu vực cả tuần!</h4>
+                <p><strong>Ưu tiên phân công:</strong> Người có điểm thấp nhất được phân công trước</p>
+                <p><strong>Số ca trực:</strong> 13 ca × 5 người = 65 lượt trực</p>
+            `;
+        }
+        
+        // Tạo lịch cả tuần (lớp + khu vực)
+        async function generateFullWeekSchedule() {
+            await generateClassSchedule();
+            await generateAreaSchedule();
+            
+            document.getElementById('assignmentResult').innerHTML = `
+                <h4>🎉 Đã tạo lịch trực cả tuần hoàn chỉnh!</h4>
+                <p><strong>Tổng số lượt trực:</strong> 12 (lớp) + 65 (khu vực) = 77 lượt trực</p>
+                <p><strong>Ưu tiên:</strong> Người có điểm thấp nhất được phân công trước</p>
+                <p><strong>Quy tắc tính điểm:</strong> 1 lần trực = +1 điểm</p>
+            `;
+        }
+        
+        // Cập nhật điểm cho những người được phân công (MỖI LẦN TRỰC = +1 ĐIỂM)
+        function updateScoresForAssignedMembers() {
+            // Reset shiftCount trước khi tính toán
+            systemData.shiftCount = {};
+            systemData.members.forEach(member => {
+                systemData.shiftCount[member.name] = 0;
+            });
+
+            // Đếm số lần trực của mỗi thành viên
+            systemData.classSchedule.forEach(schedule => {
+                schedule.members.forEach(member => {
+                    systemData.shiftCount[member] = (systemData.shiftCount[member] || 0) + 1;
+                });
+            });
+            
+            systemData.areaSchedule.forEach(schedule => {
+                schedule.groups.forEach(member => {
+                    systemData.shiftCount[member] = (systemData.shiftCount[member] || 0) + 1;
+                });
+            });
+
+            // Cộng điểm cho mỗi thành viên dựa trên số lần trực
+            Object.keys(systemData.shiftCount).forEach(memberName => {
+                const shiftCount = systemData.shiftCount[memberName];
+                const member = systemData.members.find(m => m.name === memberName);
+                
+                if (member && shiftCount > 0) {
+                    // Cộng điểm cho mỗi lần trực
+                    const oldScore = member.score;
+                    member.score += shiftCount;
+                    
+                    // Thêm vào lịch sử
+                    if (shiftCount > 0) {
+                        systemData.history.unshift({
+                            id: Date.now(),
+                            type: 'assignment',
+                            memberId: member.id,
+                            memberName: member.name,
+                            scoreChange: shiftCount,
+                            description: `Được phân công ${shiftCount} lượt trực`,
+                            timestamp: new Date().toLocaleString('vi-VN')
+                        });
+                    }
+                }
+            });
+        }
+        
+        // Cập nhật dashboard
+        function updateDashboard() {
+            document.getElementById('totalMembers').textContent = systemData.members.length;
+            
+            const penaltyMembers = systemData.members.filter(m => m.score < 0);
+            document.getElementById('penaltyCount').textContent = penaltyMembers.length;
+            
+            const totalPenaltyPoints = penaltyMembers.reduce((sum, m) => sum + Math.abs(m.score), 0);
+            document.getElementById('totalPenaltyPoints').textContent = totalPenaltyPoints;
+            
+            const totalShifts = (systemData.classSchedule.length * 2) + (systemData.areaSchedule.length * 5);
+            document.getElementById('totalShifts').textContent = totalShifts;
+        }
+
+        // Các hàm quản lý thành viên
+        async function addMember() {
+            const nameInput = document.getElementById('memberName');
+            const name = nameInput.value.trim();
+            
+            if (!name) {
+                alert('Vui lòng nhập tên thành viên');
+                return;
+            }
+            
+            const newMember = {
+                id: Date.now(),
+                name: name,
+                score: 0
+            };
+            
+            systemData.members.push(newMember);
+            systemData.shiftCount[name] = 0;
+            await saveData();
+            updateUI();
+            
+            nameInput.value = '';
+            nameInput.focus();
+        }
+        
+        async function addPenalty() {
+            const memberSelect = document.getElementById('penaltyMember');
+            const penaltySelect = document.getElementById('penaltyType');
+            
+            const memberId = parseInt(memberSelect.value);
+            const penaltyScore = parseInt(penaltySelect.value);
+            
+            if (!memberId) {
+                alert('Vui lòng chọn thành viên');
+                return;
+            }
+            
+            const member = systemData.members.find(m => m.id === memberId);
+            if (member) {
+                member.score += penaltyScore;
+                
+                const penaltyText = penaltySelect.options[penaltySelect.selectedIndex].text;
+                
+                systemData.history.unshift({
+                    id: Date.now(),
+                    type: 'penalty',
+                    memberId: member.id,
+                    memberName: member.name,
+                    scoreChange: penaltyScore,
+                    description: `Vi phạm: ${penaltyText}`,
+                    timestamp: new Date().toLocaleString('vi-VN')
+                });
+                
+                await saveData();
+                updateUI();
+                memberSelect.value = '';
+            }
+        }
+        
+        function updateMemberList() {
+            const memberList = document.getElementById('memberList');
+            const sortedMembers = [...systemData.members].sort((a, b) => a.score - b.score);
+            
+            memberList.innerHTML = sortedMembers.map(member => {
+                const shiftCount = systemData.shiftCount[member.name] || 0;
+                const shiftInfo = shiftCount > 0 ? ` (${shiftCount} lượt)` : '';
+                
+                return `
+                    <div class="member-item">
+                        <div class="member-info">
+                            <span class="member-name">${member.name}</span>
+                            <span class="member-score ${getScoreClass(member.score)}">
+                                ${member.score}đ${shiftInfo}
+                            </span>
+                        </div>
+                        <button onclick="removeMember(${member.id})" class="btn-danger">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+        
+        function updateScoreboard() {
+            const scoreboard = document.getElementById('scoreboard');
+            const sortedMembers = [...systemData.members].sort((a, b) => a.score - b.score);
+            
+            scoreboard.innerHTML = sortedMembers.map((member, index) => {
+                const shiftCount = systemData.shiftCount[member.name] || 0;
+                const shiftInfo = shiftCount > 0 ? ` <small>(${shiftCount} lượt)</small>` : '';
+                
+                return `
+                    <div class="scoreboard-item">
+                        <span class="scoreboard-rank">#${index + 1}</span>
+                        <span class="scoreboard-name">${member.name}${shiftInfo}</span>
+                        <span class="scoreboard-score ${getScoreClass(member.score)}">${member.score}đ</span>
+                    </div>
+                `;
+            }).join('');
+        }
+        
+        function updateHistory() {
+            const historyList = document.getElementById('historyList');
+            const recentHistory = systemData.history.slice(0, 10);
+            
+            historyList.innerHTML = recentHistory.map(item => `
+                <div class="history-item">
+                    <div>
+                        <strong>${item.memberName}</strong>
+                        <br>
+                        <small>${item.description}</small>
+                        <br>
+                        <small class="timestamp">${item.timestamp}</small>
+                    </div>
+                    <span class="score-change ${item.scoreChange > 0 ? 'positive' : 'negative'}">
+                        ${item.scoreChange > 0 ? '+' : ''}${item.scoreChange}đ
+                    </span>
+                </div>
+            `).join('');
+        }
+        
+        function updatePenaltySelect() {
+            const penaltySelect = document.getElementById('penaltyMember');
+            penaltySelect.innerHTML = '<option value="">Chọn thành viên</option>' +
+                systemData.members.map(member => `
+                    <option value="${member.id}">${member.name} (${member.score}đ)</option>
+                `).join('');
+        }
+        
+        async function removeMember(memberId) {
+            if (confirm('Bạn có chắc muốn xóa thành viên này?')) {
+                const member = systemData.members.find(m => m.id === memberId);
+                if (member) {
+                    delete systemData.shiftCount[member.name];
+                }
+                systemData.members = systemData.members.filter(m => m.id !== memberId);
+                await saveData();
+                updateUI();
+            }
+        }
+        
+        function getScoreClass(score) {
+            if (score > 0) return 'score-positive';
+            if (score < 0) return 'score-negative';
+            return 'score-zero';
+        }
+        
+        async function addRandomPenalties() {
+            const penaltyTypes = [-1, -2, -3, -4, -5];
+            const randomMembers = [...systemData.members]
+                .sort(() => 0.5 - Math.random())
+                .slice(0, 10);
+            
+            randomMembers.forEach(member => {
+                const penaltyScore = penaltyTypes[Math.floor(Math.random() * penaltyTypes.length)];
+                member.score += penaltyScore;
+                
+                const penaltyText = PENALTY_TYPES.find(t => t.value === penaltyScore)?.text || `Vi phạm (-${Math.abs(penaltyScore)}đ)`;
+                
+                systemData.history.unshift({
+                    id: Date.now() + Math.random(),
+                    type: 'penalty',
+                    memberId: member.id,
+                    memberName: member.name,
+                    scoreChange: penaltyScore,
+                    description: `Vi phạm ngẫu nhiên: ${penaltyText}`,
+                    timestamp: new Date().toLocaleString('vi-VN')
+                });
+            });
+            
+            await saveData();
+            updateUI();
+            
+            alert('Đã thêm phạt ngẫu nhiên cho 10 thành viên để demo hệ thống!');
+        }
+        
+        async function resetAllData() {
+            if (confirm('Bạn có chắc muốn reset toàn bộ dữ liệu? Toàn bộ lịch trực và điểm số sẽ bị xóa!')) {
+                initializeMembers();
+                systemData.history = [];
+                systemData.classSchedule = [];
+                systemData.areaSchedule = [];
+                await saveData();
+                updateUI();
+                alert('Đã reset toàn bộ dữ liệu về trạng thái ban đầu!');
+            }
+        }
+        
+        function exportSchedule() {
+            alert('Tính năng xuất Excel đang được phát triển');
+        }
+        
+        // Khởi chạy hệ thống khi trang load
+        document.addEventListener('DOMContentLoaded', initSystem);
+        
+        document.getElementById('memberName').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                addMember();
+            }
+        });
+    </script>
+</body>
+</html>
